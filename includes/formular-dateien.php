@@ -1,8 +1,10 @@
 <?php
 /**
- * Datei-Uploads für hypetech/formular (Plan 2026-12-07-formulare, Teil 4: Modus „anhang“).
- * Dateien werden geprüft (Endung + Inhalt), in einen privaten Temp-Ordner verschoben, an die Mail gehängt
- * und direkt danach gelöscht – auch wenn der Versand scheitert. Nichts bleibt auf dem Server.
+ * Datei-Uploads für hypetech/formular (Plan 2026-12-07-formulare, Teile 4 und 5).
+ * Modus „anhang“: Dateien werden geprüft (Endung + Inhalt), in einen privaten Temp-Ordner verschoben, an die Mail
+ * gehängt und direkt danach gelöscht – auch wenn der Versand scheitert. Nichts bleibt auf dem Server.
+ * Modus „link“: Dateien liegen befristet in einer geschützten Ablage (includes/formular-ablage.php), die Mail enthält
+ * signierte Download-Links; nach link_tage werden sie automatisch gelöscht.
  *
  * @package HypetechCore
  */
@@ -30,10 +32,10 @@ const HYPETECH_FORM_MIME = array(
 );
 
 /**
- * Hat das Formular Datei-Felder, die verarbeitet werden? (Modus „link“ folgt in Teil 5.)
+ * Hat das Formular Datei-Felder, die verarbeitet werden?
  */
 function hypetech_formular_hat_uploads( array $form ): bool {
-	if ( 'anhang' !== ( $form['uploads'] ?? '' ) ) {
+	if ( ! in_array( $form['uploads'] ?? '', array( 'anhang', 'link' ), true ) ) {
 		return false;
 	}
 	foreach ( $form['schritte'] as $schritt ) {
@@ -54,10 +56,12 @@ function hypetech_formular_max_bytes( array $feld ): int {
 }
 
 /**
- * Gesamtgrenze aller Dateien einer Absendung in Bytes (Modus „anhang“).
+ * Gesamtgrenze aller Dateien einer Absendung in Bytes: „anhang“ = Mailgröße, „link“ = was das Hosting je Anfrage annimmt.
  */
-function hypetech_formular_max_gesamt(): int {
-	return (int) min( HYPETECH_FORM_MAX_MB_ANHANG * MB_IN_BYTES, wp_max_upload_size() );
+function hypetech_formular_max_gesamt( array $form ): int {
+	$post = wp_convert_hr_to_bytes( (string) ini_get( 'post_max_size' ) );
+	$post = $post > 0 ? $post : wp_max_upload_size();
+	return 'link' === ( $form['uploads'] ?? '' ) ? (int) $post : (int) min( HYPETECH_FORM_MAX_MB_ANHANG * MB_IN_BYTES, $post );
 }
 
 /**
@@ -163,17 +167,19 @@ function hypetech_formular_typen_text( array $feld ): string {
 }
 
 /**
- * Dateien der sichtbaren Felder in einen privaten Temp-Ordner verschieben.
+ * Dateien der sichtbaren Felder ablegen: „anhang“ → privater Temp-Ordner (immer löschen),
+ * „link“ → Ordner in der Ablage (nur löschen, wenn der Versand scheitert).
  *
  * @param array $form     Formular.
  * @param array $sichtbar Ergebnis von hypetech_form_sichtbar().
  * @param array $dateien  Feldname => Liste.
- * @return array{ordner: string, pfade: string[], texte: array<string,string>}|WP_Error
+ * @return array{ordner: string, ablage: string, pfade: string[], texte: array<string,string>}|WP_Error
  */
 function hypetech_formular_anhaenge( array $form, array $sichtbar, array $dateien ) {
-	$ordner = trailingslashit( get_temp_dir() ) . 'hypetech-formular-' . wp_generate_password( 20, false );
+	$link   = 'link' === $form['uploads'];
 	$leer   = array(
 		'ordner' => '',
+		'ablage' => '',
 		'pfade'  => array(),
 		'texte'  => array(),
 	);
@@ -184,11 +190,21 @@ function hypetech_formular_anhaenge( array $form, array $sichtbar, array $dateie
 	if ( ! $hat ) {
 		return $leer;
 	}
-	if ( ! wp_mkdir_p( $ordner ) ) {
-		return new WP_Error( 'hypetech_upload', 'Temp-Ordner nicht beschreibbar' );
+	if ( $link ) {
+		$ablauf = time() + (int) $form['link_tage'] * DAY_IN_SECONDS;
+		$ordner = hypetech_formular_ablage_neu( $ablauf );
+		if ( is_wp_error( $ordner ) ) {
+			return $ordner;
+		}
+		$ergebnis = array_merge( $leer, array( 'ablage' => $ordner ) );
+	} else {
+		$ordner = trailingslashit( get_temp_dir() ) . 'hypetech-formular-' . wp_generate_password( 20, false );
+		if ( ! wp_mkdir_p( $ordner ) ) {
+			return new WP_Error( 'hypetech_upload', 'Temp-Ordner nicht beschreibbar' );
+		}
+		chmod( $ordner, 0700 ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$ergebnis = array_merge( $leer, array( 'ordner' => $ordner ) );
 	}
-	chmod( $ordner, 0700 ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-	$ergebnis = array_merge( $leer, array( 'ordner' => $ordner ) );
 	$vergeben = array();
 	foreach ( $form['schritte'] as $schritt ) {
 		foreach ( $schritt['felder'] as $feld ) {
@@ -209,25 +225,37 @@ function hypetech_formular_anhaenge( array $form, array $sichtbar, array $dateie
 					hypetech_formular_ordner_loeschen( $ordner );
 					return new WP_Error( 'hypetech_upload', 'Datei konnte nicht verschoben werden' );
 				}
-				$ergebnis['pfade'][] = $pfad;
-				$texte[]             = $ziel . ' (' . size_format( $d['size'], $d['size'] < MB_IN_BYTES ? 0 : 1 ) . ')';
+				$groesse = $ziel . ' (' . size_format( $d['size'], $d['size'] < MB_IN_BYTES ? 0 : 1 ) . ')';
+				if ( $link ) {
+					$texte[] = '- ' . $groesse . ': ' . hypetech_formular_download_url( wp_basename( $ordner ), $ziel, $ablauf );
+				} else {
+					$ergebnis['pfade'][] = $pfad;
+					$texte[]             = $groesse;
+				}
 			}
-			$ergebnis['texte'][ $n ] = implode( ', ', $texte ) . ' – im Anhang';
+			$ergebnis['texte'][ $n ] = $link
+				? 'Download bis ' . wp_date( 'd.m.Y', $ablauf ) . ":\n" . implode( "\n", $texte )
+				: implode( ', ', $texte ) . ' – im Anhang';
 		}
 	}
 	return $ergebnis;
 }
 
 /**
- * Temp-Ordner samt Dateien löschen.
+ * Temp-Ordner bzw. Ablage-Ordner samt Dateien (auch .ablauf) löschen. Löscht nur Ordner, die von hier stammen.
  */
 function hypetech_formular_ordner_loeschen( string $ordner ): void {
-	if ( '' === $ordner || ! is_dir( $ordner ) || ! str_contains( wp_basename( $ordner ), 'hypetech-formular-' ) ) {
+	if ( '' === $ordner || ! is_dir( $ordner ) ) {
 		return;
 	}
-	foreach ( (array) glob( $ordner . '/*' ) as $datei ) {
-		if ( is_file( $datei ) ) {
-			wp_delete_file( $datei );
+	$temp   = str_starts_with( wp_basename( $ordner ), 'hypetech-formular-' );
+	$ablage = (bool) preg_match( '/^[a-f0-9]{32}$/', wp_basename( $ordner ) ) && realpath( dirname( $ordner ) ) === realpath( hypetech_formular_ablage_basis() );
+	if ( ! $temp && ! $ablage ) {
+		return;
+	}
+	foreach ( (array) scandir( $ordner ) as $datei ) {
+		if ( is_file( $ordner . '/' . $datei ) ) {
+			wp_delete_file( $ordner . '/' . $datei );
 		}
 	}
 	rmdir( $ordner ); // phpcs:ignore WordPress.WP.AlternativeFunctions

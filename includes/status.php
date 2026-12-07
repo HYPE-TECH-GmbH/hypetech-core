@@ -54,6 +54,7 @@ add_action(
 						'admins_ohne_2fa'  => count( $admins_ohne_2fa ),
 						'indexierbar'      => (bool) get_option( 'blog_public' ),
 						'umgebung'         => wp_get_environment_type(),
+						'formular_ablage'  => hypetech_formular_ablage_stand(),
 					);
 				},
 			)

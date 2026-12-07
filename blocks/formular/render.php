@@ -232,11 +232,11 @@ $hypetech_wrapper = get_block_wrapper_attributes(
 		data-text-aendern="<?php echo esc_attr( hypetech_t( 'Ändern', 'Edit' ) ); ?>"
 		<?php if ( $hypetech_uploads ) : ?>
 			enctype="multipart/form-data"
-			data-max-gesamt="<?php echo (int) hypetech_formular_max_gesamt(); ?>"
+			data-max-gesamt="<?php echo (int) hypetech_formular_max_gesamt( $hypetech_form ); ?>"
 			data-text-datei="<?php echo esc_attr( hypetech_t( 'Bitte wählen Sie eine Datei aus.', 'Please choose a file.' ) ); ?>"
 			data-text-dateityp="<?php echo esc_attr( hypetech_t( 'Die Datei „%s“ hat ein nicht erlaubtes Format.', 'The file “%s” has a format that is not allowed.' ) ); ?>"
 			data-text-dateigroesse="<?php echo esc_attr( hypetech_t( 'Die Datei „%s“ ist zu groß.', 'The file “%s” is too large.' ) ); ?>"
-			data-text-dateigesamt="<?php echo esc_attr( sprintf( hypetech_t( 'Die Dateien sind zusammen zu groß (höchstens %s).', 'The files are too large in total (at most %s).' ), size_format( hypetech_formular_max_gesamt(), 0 ) ) ); ?>"
+			data-text-dateigesamt="<?php echo esc_attr( sprintf( hypetech_t( 'Die Dateien sind zusammen zu groß (höchstens %s).', 'The files are too large in total (at most %s).' ), size_format( hypetech_formular_max_gesamt( $hypetech_form ), 0 ) ) ); ?>"
 			data-text-dateieins="<?php echo esc_attr( hypetech_t( 'Bitte wählen Sie nur eine Datei aus.', 'Please choose only one file.' ) ); ?>"
 			data-text-entfernen="<?php echo esc_attr( hypetech_t( 'Entfernen', 'Remove' ) ); ?>"
 		<?php endif; ?>
@@ -289,7 +289,16 @@ $hypetech_wrapper = get_block_wrapper_attributes(
 		<?php endif; ?>
 
 		<p class="ht-form__privacy">
-			<?php if ( $hypetech_de ) : ?>
+			<?php if ( 'link' === $hypetech_form['uploads'] && $hypetech_uploads ) : ?>
+				<?php
+				$hypetech_tage = (int) $hypetech_form['link_tage'];
+				if ( $hypetech_de ) {
+					printf( 'Mit dem Absenden werden Ihre Angaben zur Bearbeitung Ihrer Anfrage per E-Mail an uns übermittelt. Hochgeladene Dateien werden dafür bis zu %d Tage geschützt auf dieser Website gespeichert und danach automatisch gelöscht. Mehr in der <a href="%s">Datenschutzerklärung</a>.', (int) $hypetech_tage, esc_url( $hypetech_priv ) );
+				} else {
+					printf( 'We use your details only to answer your request; they are sent to us by email. Uploaded files are stored securely on this website for up to %d days and then deleted automatically. See the <a href="%s">privacy policy</a>.', (int) $hypetech_tage, esc_url( $hypetech_priv ) );
+				}
+				?>
+			<?php elseif ( $hypetech_de ) : ?>
 				Mit dem Absenden werden Ihre Angaben zur Bearbeitung Ihrer Anfrage per E-Mail an uns übermittelt und nicht auf dieser Website gespeichert. Mehr in der <a href="<?php echo esc_url( $hypetech_priv ); ?>">Datenschutzerklärung</a>.
 			<?php else : ?>
 				We use your details only to answer your request. They are sent to us by email and not stored on this website. See the <a href="<?php echo esc_url( $hypetech_priv ); ?>">privacy policy</a>.
