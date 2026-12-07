@@ -150,7 +150,8 @@ add_filter(
 		if ( 'local' !== wp_get_environment_type() || hypetech_smtp_configured() ) {
 			return $short;
 		}
-		$line = sprintf( "==== %s\nAn: %s\nBetreff: %s\nHeader: %s\n\n%s\n\n", gmdate( 'c' ), implode( ',', (array) $atts['to'] ), $atts['subject'], implode( ' | ', (array) $atts['headers'] ), $atts['message'] );
+		$anhaenge = array_map( static fn( $p ) => wp_basename( $p ) . ' (' . ( is_file( $p ) ? filesize( $p ) : 'fehlt' ) . ' B)', array_filter( (array) ( $atts['attachments'] ?? array() ) ) );
+		$line     = sprintf( "==== %s\nAn: %s\nBetreff: %s\nHeader: %s\n%s\n%s\n\n", gmdate( 'c' ), implode( ',', (array) $atts['to'] ), $atts['subject'], implode( ' | ', (array) $atts['headers'] ), $anhaenge ? 'Anhänge: ' . implode( ', ', $anhaenge ) . "\n" : '', $atts['message'] );
 		file_put_contents( WP_CONTENT_DIR . '/hypetech-mails.log', $line, FILE_APPEND ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		return true;
 	},
