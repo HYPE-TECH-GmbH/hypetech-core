@@ -38,6 +38,7 @@ require_once __DIR__ . '/includes/images.php';
 require_once __DIR__ . '/includes/smtp.php';
 require_once __DIR__ . '/includes/contact.php';
 require_once __DIR__ . '/includes/forms.php';
+require_once __DIR__ . '/includes/formular-dateien.php';
 require_once __DIR__ . '/includes/formular.php';
 require_once __DIR__ . '/includes/updater.php';
 require_once __DIR__ . '/includes/status.php';

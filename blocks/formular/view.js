@@ -50,12 +50,17 @@
 			return liste( feld.querySelectorAll( 'input, select, textarea' ) );
 		}
 		function istGruppe( c ) {
-			return c.length && ( c[ 0 ].type === 'radio' || /\[\]$/.test( c[ 0 ].name ) );
+			return c.length && c[ 0 ].type !== 'file' && ( c[ 0 ].type === 'radio' || /\[\]$/.test( c[ 0 ].name ) );
 		}
 		function wert( feld ) {
 			var c = steuer( feld );
 			if ( ! c.length ) {
 				return null;
+			}
+			if ( c[ 0 ].type === 'file' ) {
+				return liste( c[ 0 ].files || [] ).map( function ( d ) {
+					return d.name;
+				} );
 			}
 			if ( c[ 0 ].type === 'radio' ) {
 				var x = c.filter( function ( i ) {
@@ -163,6 +168,9 @@
 				return pflicht && ! gewaehlt ? T.textWahl : '';
 			}
 			var el = c[ 0 ];
+			if ( el.type === 'file' ) {
+				return dateiFehler( el, pflicht );
+			}
 			if ( el.type === 'checkbox' ) {
 				return pflicht && ! el.checked ? T.textBestaetigen : '';
 			}
@@ -189,6 +197,98 @@
 			}
 			return '';
 		}
+		function dateiFehler( el, pflicht ) {
+			var dateien = liste( el.files || [] );
+			if ( ! dateien.length ) {
+				return pflicht ? T.textDatei : '';
+			}
+			if ( ! el.multiple && dateien.length > 1 ) {
+				return T.textDateieins;
+			}
+			var erlaubt = ( el.accept || '' ).toLowerCase().split( ',' );
+			var max = Number( el.dataset.max ) || 0;
+			for ( var i = 0; i < dateien.length; i++ ) {
+				var d = dateien[ i ];
+				var ext = d.name.indexOf( '.' ) === -1 ? '' : '.' + d.name.split( '.' ).pop().toLowerCase();
+				if ( erlaubt.indexOf( ext ) === -1 ) {
+					return T.textDateityp.replace( '%s', d.name );
+				}
+				if ( max && d.size > max ) {
+					return T.textDateigroesse.replace( '%s', d.name );
+				}
+			}
+			// Gesamtgrenze (Mail-Anhang): alle Datei-Felder, die gesendet würden.
+			var gesamt = 0;
+			liste( form.querySelectorAll( 'input[type="file"]' ) ).forEach( function ( i ) {
+				if ( ! i.matches( ':disabled' ) ) {
+					liste( i.files || [] ).forEach( function ( x ) {
+						gesamt += x.size;
+					} );
+				}
+			} );
+			return Number( T.maxGesamt ) && gesamt > Number( T.maxGesamt ) ? T.textDateigesamt : '';
+		}
+		function groesse( b ) {
+			var lang = document.documentElement.lang || undefined;
+			return b < 1048576 ? Math.max( 1, Math.round( b / 1024 ) ) + ' KB' : ( b / 1048576 ).toLocaleString( lang, { maximumFractionDigits: 1 } ) + ' MB';
+		}
+		/** Dateiliste mit „Entfernen“; bei mehreren Dateien ergänzt eine neue Auswahl die bisherige. */
+		function dateiFeld( input ) {
+			var ul = input.closest( '[data-feld]' ).querySelector( '.ht-form__dateien' );
+			var gewaehlt = [];
+			try {
+				new window.DataTransfer(); // eslint-disable-line no-new
+			} catch ( e ) {
+				return; // Ohne DataTransfer: normale Dateiauswahl des Browsers.
+			}
+			function zeichnen() {
+				var dt = new window.DataTransfer();
+				gewaehlt.forEach( function ( d ) {
+					dt.items.add( d );
+				} );
+				input.files = dt.files;
+				ul.textContent = '';
+				ul.hidden = ! gewaehlt.length;
+				gewaehlt.forEach( function ( d, i ) {
+					var li = document.createElement( 'li' );
+					var name = document.createElement( 'span' );
+					name.textContent = d.name + ' (' + groesse( d.size ) + ')';
+					var knopf = document.createElement( 'button' );
+					knopf.type = 'button';
+					knopf.className = 'ht-form__datei-weg';
+					knopf.textContent = T.textEntfernen;
+					knopf.setAttribute( 'aria-label', T.textEntfernen + ': ' + d.name );
+					knopf.addEventListener( 'click', function () {
+						gewaehlt.splice( i, 1 );
+						zeichnen();
+						input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+						var naechster = ul.querySelectorAll( '.ht-form__datei-weg' )[ Math.min( i, gewaehlt.length - 1 ) ];
+						( naechster || input ).focus();
+					} );
+					li.appendChild( name );
+					li.appendChild( knopf );
+					ul.appendChild( li );
+				} );
+			}
+			input.addEventListener( 'change', function ( e ) {
+				if ( ! e.isTrusted ) {
+					return; // eigenes Ereignis aus „Entfernen“
+				}
+				var neu = liste( input.files || [] );
+				gewaehlt = input.multiple
+					? gewaehlt.concat(
+							neu.filter( function ( d ) {
+								return ! gewaehlt.some( function ( g ) {
+									return g.name === d.name && g.size === d.size;
+								} );
+							} )
+					  )
+					: neu.slice( 0, 1 );
+				zeichnen();
+			} );
+		}
+		liste( form.querySelectorAll( 'input[type="file"]' ) ).forEach( dateiFeld );
+
 		function fehlerSetzen( name, text ) {
 			var slot = form.querySelector( '.ht-form__error[data-for="' + name + '"]' );
 			var el = form.elements[ name ] || form.elements[ name + '[]' ];

@@ -49,6 +49,7 @@ if ( '' === $hypetech_priv_pfad ) {
 $hypetech_priv     = home_url( $hypetech_priv_pfad );
 $hypetech_optional = hypetech_t( '(optional)', '(optional)' );
 $hypetech_mehrere  = count( $hypetech_form['schritte'] ) > 1;
+$hypetech_uploads  = hypetech_formular_hat_uploads( $hypetech_form );
 
 /**
  * data-wenn-Attribut für view.js.
@@ -72,7 +73,7 @@ $hypetech_beschriftung = static function ( array $feld ) use ( $hypetech_optiona
 /**
  * Ein Feld ausgeben.
  */
-$hypetech_feld = static function ( array $feld ) use ( $hypetech_id, $hypetech_wenn, $hypetech_beschriftung ): void {
+$hypetech_feld = static function ( array $feld ) use ( $hypetech_id, $hypetech_wenn, $hypetech_beschriftung, $hypetech_uploads ): void {
 	$typ   = $feld['typ'];
 	$name  = $feld['name'];
 	$fid   = $hypetech_id . '-' . $name;
@@ -81,8 +82,8 @@ $hypetech_feld = static function ( array $feld ) use ( $hypetech_id, $hypetech_w
 		. ( 'hinweis' !== $typ ? ' data-label="' . esc_attr( $feld['label'] ) . '"' : '' )
 		. ( ! empty( $feld['pflicht'] ) ? ' data-pflicht="1"' : '' );
 
-	if ( 'datei' === $typ ) {
-		return; // Teil 4.
+	if ( 'datei' === $typ && ! $hypetech_uploads ) {
+		return; // Modus „link“ folgt in Teil 5.
 	}
 	if ( 'hinweis' === $typ ) {
 		printf( '<div class="%s"%s>', esc_attr( $klass ), $attr ); // phpcs:ignore WordPress.Security.EscapeOutput -- $attr ist escaped.
@@ -132,6 +133,27 @@ $hypetech_feld = static function ( array $feld ) use ( $hypetech_id, $hypetech_w
 		);
 		$hypetech_beschriftung( $feld );
 		echo '</span></label>';
+	} elseif ( 'datei' === $typ ) {
+		echo '<label for="' . esc_attr( $fid ) . '">';
+		$hypetech_beschriftung( $feld );
+		echo '</label>';
+		$max  = hypetech_formular_max_bytes( $feld );
+		$info = hypetech_formular_typen_text( $feld ) . ' · '
+			/* translators: %s: Größe */
+			. sprintf( hypetech_t( 'bis %s je Datei', 'up to %s per file' ), size_format( $max, 0 ) )
+			. ( ! empty( $feld['mehrere'] ) ? ' · ' . hypetech_t( 'mehrere Dateien möglich', 'several files allowed' ) : '' );
+		printf(
+			'<input type="file" id="%1$s" name="%2$s[]" accept="%3$s" data-max="%4$d"%5$s aria-describedby="%1$s-info %6$s"%7$s>',
+			esc_attr( $fid ),
+			esc_attr( $name ),
+			esc_attr( implode( ',', array_map( static fn( $x ) => '.' . $x, $feld['typen'] ) ) ),
+			(int) $max,
+			! empty( $feld['mehrere'] ) ? ' multiple' : '',
+			esc_attr( $beschr ),
+			$pflicht ? ' required aria-required="true"' : ''
+		);
+		printf( '<span class="ht-form__hilfe" id="%s-info">%s</span>', esc_attr( $fid ), esc_html( $info ) );
+		echo '<ul class="ht-form__dateien" hidden></ul>';
 	} else {
 		echo '<label for="' . esc_attr( $fid ) . '">';
 		$hypetech_beschriftung( $feld );
@@ -208,6 +230,16 @@ $hypetech_wrapper = get_block_wrapper_attributes(
 		data-text-schritt="<?php echo esc_attr( hypetech_t( 'Schritt %1$s von %2$s', 'Step %1$s of %2$s' ) ); ?>"
 		data-text-ja="<?php echo esc_attr( hypetech_t( 'ja', 'yes' ) ); ?>"
 		data-text-aendern="<?php echo esc_attr( hypetech_t( 'Ändern', 'Edit' ) ); ?>"
+		<?php if ( $hypetech_uploads ) : ?>
+			enctype="multipart/form-data"
+			data-max-gesamt="<?php echo (int) hypetech_formular_max_gesamt(); ?>"
+			data-text-datei="<?php echo esc_attr( hypetech_t( 'Bitte wählen Sie eine Datei aus.', 'Please choose a file.' ) ); ?>"
+			data-text-dateityp="<?php echo esc_attr( hypetech_t( 'Die Datei „%s“ hat ein nicht erlaubtes Format.', 'The file “%s” has a format that is not allowed.' ) ); ?>"
+			data-text-dateigroesse="<?php echo esc_attr( hypetech_t( 'Die Datei „%s“ ist zu groß.', 'The file “%s” is too large.' ) ); ?>"
+			data-text-dateigesamt="<?php echo esc_attr( sprintf( hypetech_t( 'Die Dateien sind zusammen zu groß (höchstens %s).', 'The files are too large in total (at most %s).' ), size_format( hypetech_formular_max_gesamt(), 0 ) ) ); ?>"
+			data-text-dateieins="<?php echo esc_attr( hypetech_t( 'Bitte wählen Sie nur eine Datei aus.', 'Please choose only one file.' ) ); ?>"
+			data-text-entfernen="<?php echo esc_attr( hypetech_t( 'Entfernen', 'Remove' ) ); ?>"
+		<?php endif; ?>
 		novalidate <?php echo $hypetech_ok ? 'hidden' : ''; ?>>
 		<input type="hidden" name="action" value="hypetech_formular">
 		<input type="hidden" name="formular" value="<?php echo esc_attr( $hypetech_fid ); ?>">

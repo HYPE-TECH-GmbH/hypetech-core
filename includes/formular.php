@@ -3,7 +3,7 @@
  * Formular-Block hypetech/formular: Registrierung, Prüfung der Eingaben, Versand per Mail, REST + Fallback ohne JS.
  * Schema und Sichtbarkeit: includes/forms.php. Plan 2026-12-07-formulare, Teil 2.
  * Speichert NICHTS in der Datenbank. Keine Logs mit personenbezogenen Daten.
- * Datei-Felder werden erst ab Teil 4 ausgegeben und verarbeitet.
+ * Datei-Uploads: includes/formular-dateien.php.
  *
  * @package HypetechCore
  */
@@ -69,11 +69,15 @@ add_action(
 );
 
 /**
- * Werte aus der Anfrage holen und säubern (nur Felder des Formulars, Datei-Felder ab Teil 4).
+ * Werte aus der Anfrage holen und säubern (nur Felder des Formulars).
+ * Datei-Felder: Liste der Dateinamen (für Bedingungen wie gefuellt), die Dateien selbst in $dateien.
  *
+ * @param array $form    Formular.
+ * @param array $input   POST-Daten.
+ * @param array $dateien Feldname => Liste aus hypetech_formular_dateien_liste().
  * @return array<string, string|string[]>
  */
-function hypetech_formular_werte( array $form, array $input ): array {
+function hypetech_formular_werte( array $form, array $input, array $dateien = array() ): array {
 	$werte = array();
 	foreach ( $form['schritte'] as $schritt ) {
 		foreach ( $schritt['felder'] as $feld ) {
@@ -81,7 +85,11 @@ function hypetech_formular_werte( array $form, array $input ): array {
 			$roh  = $input[ $name ] ?? '';
 			switch ( $feld['typ'] ) {
 				case 'hinweis':
+					break;
 				case 'datei':
+					if ( isset( $dateien[ $name ] ) ) {
+						$werte[ $name ] = array_map( static fn( $d ) => hypetech_formular_dateiname( $d['name'] ), $dateien[ $name ] );
+					}
 					break;
 				case 'checkboxen':
 					$werte[ $name ] = is_array( $roh ) ? array_values( array_filter( array_map( static fn( $v ) => is_scalar( $v ) ? sanitize_text_field( (string) $v ) : '', $roh ), 'strlen' ) ) : array();
@@ -182,7 +190,7 @@ function hypetech_formular_feld_fehler( array $feld, $wert ): string {
 /**
  * Verarbeitet eine Absendung. Gibt ['ok' => bool, 'message' => string, 'errors' => [feld => text]] zurück.
  */
-function hypetech_formular_process( string $id, array $input ): array {
+function hypetech_formular_process( string $id, array $input, array $files = array() ): array {
 	$fail = static fn( string $msg, array $errors = array() ) => array( 'ok' => false, 'message' => $msg, 'errors' => $errors );
 
 	if ( ! empty( $input['website'] ) ) {
@@ -200,20 +208,44 @@ function hypetech_formular_process( string $id, array $input ): array {
 		return $fail( hypetech_t( 'Dieses Formular gibt es nicht mehr. Bitte laden Sie die Seite neu.', 'This form no longer exists. Please reload the page.' ) );
 	}
 
-	$werte    = hypetech_formular_werte( $form, $input );
+	// Dateien nur für Datei-Felder eines Formulars mit Uploads; alles andere in $_FILES wird ignoriert.
+	$dateien = array();
+	if ( hypetech_formular_hat_uploads( $form ) ) {
+		foreach ( $form['schritte'] as $schritt ) {
+			foreach ( $schritt['felder'] as $feld ) {
+				if ( 'datei' === $feld['typ'] ) {
+					$dateien[ $feld['name'] ] = hypetech_formular_dateien_liste( $files, $feld['name'] );
+				}
+			}
+		}
+	}
+
+	$werte    = hypetech_formular_werte( $form, $input, $dateien );
 	$sichtbar = hypetech_form_sichtbar( $form, $werte );
 	$errors   = array();
+	$gesamt   = 0;
+	$erstes   = '';
 	foreach ( $form['schritte'] as $schritt ) {
 		foreach ( $schritt['felder'] as $feld ) {
 			$name = $feld['name'];
 			if ( empty( $sichtbar['felder'][ $name ] ) || ! array_key_exists( $name, $werte ) ) {
 				continue;
 			}
-			$fehler = hypetech_formular_feld_fehler( $feld, $werte[ $name ] );
+			if ( 'datei' === $feld['typ'] ) {
+				$fehler  = hypetech_formular_dateien_fehler( $feld, $dateien[ $name ] );
+				$gesamt += array_sum( array_column( $dateien[ $name ], 'size' ) );
+				$erstes  = '' === $erstes && $dateien[ $name ] ? $name : $erstes;
+			} else {
+				$fehler = hypetech_formular_feld_fehler( $feld, $werte[ $name ] );
+			}
 			if ( '' !== $fehler ) {
 				$errors[ $name ] = $fehler;
 			}
 		}
+	}
+	if ( '' !== $erstes && ! isset( $errors[ $erstes ] ) && $gesamt > hypetech_formular_max_gesamt() ) {
+		/* translators: %s: Größe */
+		$errors[ $erstes ] = sprintf( hypetech_t( 'Die Dateien sind zusammen zu groß (höchstens %s).', 'The files are too large in total (at most %s).' ), size_format( hypetech_formular_max_gesamt(), 0 ) );
 	}
 	if ( '' !== $form['einwilligung'] && empty( $input['_einwilligung'] ) ) {
 		$errors['_einwilligung'] = hypetech_t( 'Bitte stimmen Sie zu, damit wir Ihre Anfrage bearbeiten können.', 'Please give your consent so we can process your request.' );
@@ -222,11 +254,19 @@ function hypetech_formular_process( string $id, array $input ): array {
 		return $fail( hypetech_t( 'Bitte prüfen Sie die markierten Felder.', 'Please check the highlighted fields.' ), $errors );
 	}
 
-	$mail = hypetech_formular_mail( $id, $form, $werte, $sichtbar, (string) ( $input['_seite'] ?? '' ) );
-	if ( ! wp_mail( $mail['an'], $mail['betreff'], $mail['text'], $mail['header'] ) ) {
-		return $fail( hypetech_t( 'Die Anfrage konnte gerade nicht versendet werden. Bitte rufen Sie uns an oder schreiben Sie uns direkt eine E-Mail.', 'Your request could not be sent right now. Please call us or email us directly.' ) );
+	$nicht_gesendet = hypetech_t( 'Die Anfrage konnte gerade nicht versendet werden. Bitte rufen Sie uns an oder schreiben Sie uns direkt eine E-Mail.', 'Your request could not be sent right now. Please call us or email us directly.' );
+	$anhaenge       = hypetech_formular_anhaenge( $form, $sichtbar, $dateien );
+	if ( is_wp_error( $anhaenge ) ) {
+		return $fail( $nicht_gesendet );
 	}
-	return array( 'ok' => true, 'message' => '', 'errors' => array() );
+	try {
+		$mail = hypetech_formular_mail( $id, $form, $werte, $sichtbar, (string) ( $input['_seite'] ?? '' ), $anhaenge['texte'] );
+		$ok   = wp_mail( $mail['an'], $mail['betreff'], $mail['text'], $mail['header'], $anhaenge['pfade'] );
+	} finally {
+		// Dateien nie auf dem Server lassen – auch nicht, wenn der Versand scheitert.
+		hypetech_formular_ordner_loeschen( $anhaenge['ordner'] );
+	}
+	return $ok ? array( 'ok' => true, 'message' => '', 'errors' => array() ) : $fail( $nicht_gesendet );
 }
 
 /**
@@ -234,7 +274,7 @@ function hypetech_formular_process( string $id, array $input ): array {
  *
  * @return array{an: string, betreff: string, text: string, header: string[]}
  */
-function hypetech_formular_mail( string $id, array $form, array $werte, array $sichtbar, string $seite ): array {
+function hypetech_formular_mail( string $id, array $form, array $werte, array $sichtbar, string $seite, array $anhaenge = array() ): array {
 	$an = is_email( $form['empfaenger'] ) ? $form['empfaenger'] : sanitize_email( (string) get_option( 'hypetech_contact_recipient', '' ) );
 	if ( ! is_email( $an ) ) {
 		$an = get_option( 'admin_email' );
@@ -261,7 +301,12 @@ function hypetech_formular_mail( string $id, array $form, array $werte, array $s
 			if ( ! $liste ) {
 				continue;
 			}
-			if ( 'checkbox' === $feld['typ'] ) {
+			if ( 'datei' === $feld['typ'] ) {
+				if ( empty( $anhaenge[ $n ] ) ) {
+					continue;
+				}
+				$wert = $anhaenge[ $n ];
+			} elseif ( 'checkbox' === $feld['typ'] ) {
 				$wert = 'ja';
 			} elseif ( 'checkboxen' === $feld['typ'] ) {
 				$wert = implode( ', ', $liste );
@@ -317,7 +362,7 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => '__return_true',
 				'callback'            => static function ( WP_REST_Request $request ) {
-					$result = hypetech_formular_process( (string) $request['id'], (array) $request->get_body_params() );
+					$result = hypetech_formular_process( (string) $request['id'], (array) $request->get_body_params(), (array) $request->get_file_params() );
 					return new WP_REST_Response( $result, $result['ok'] ? 200 : 422 );
 				},
 			)
@@ -331,7 +376,7 @@ add_action(
 function hypetech_formular_admin_post(): void {
 	$input  = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- öffentliches Formular, eigener Spamschutz.
 	$id     = sanitize_key( (string) ( $input['formular'] ?? '' ) );
-	$result = hypetech_formular_process( $id, $input );
+	$result = hypetech_formular_process( $id, $input, $_FILES ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 	// Zurück zur Formularseite: Referer, sonst das versteckte Feld _seite (Browser ohne Referer), sonst Startseite.
 	$seite  = hypetech_formular_seite( (string) ( $input['_seite'] ?? '' ) );
 	$back   = wp_get_referer() ? wp_get_referer() : $seite;
