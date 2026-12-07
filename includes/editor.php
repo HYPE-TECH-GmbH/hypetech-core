@@ -17,7 +17,7 @@ function hypetech_kunde_blocks(): array {
 		'core/heading', 'core/paragraph', 'core/list', 'core/list-item', 'core/quote',
 		'core/image', 'core/gallery', 'core/buttons', 'core/button', 'core/details',
 		'core/separator', 'core/spacer', 'core/social-links', 'core/social-link',
-		'hypetech/contact-form',
+		'hypetech/contact-form', 'hypetech/formular',
 	);
 	if ( hypetech_kunde_darf_abschnitte() ) {
 		$blocks[] = 'core/pattern';
