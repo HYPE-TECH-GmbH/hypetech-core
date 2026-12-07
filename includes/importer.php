@@ -84,6 +84,15 @@ function hypetech_import( string $root, string $modus = 'neu' ): array {
 	if ( ! empty( $einwilligung['aktiv'] ) ) {
 		$log[] = 'Einwilligung aktiv: ' . implode( ', ', array_map( static fn( $d ) => is_array( $d ) ? ( $d['id'] ?? '?' ) : $d, (array) ( $einwilligung['dienste'] ?? array() ) ) ) . '.';
 	}
+	// Formulare mit Schritten/Uploads (Entscheidung #29) für includes/forms.php. Fehlt der Eintrag → keine.
+	$formulare = hypetech_formulare_normalisieren( $site['formulare'] ?? null );
+	update_option( 'hypetech_formulare', $formulare['formulare'], false );
+	foreach ( $formulare['hinweise'] as $hinweis ) {
+		$log[] = 'WARNUNG: ' . $hinweis;
+	}
+	if ( $formulare['formulare'] ) {
+		$log[] = 'Formulare: ' . implode( ', ', array_keys( $formulare['formulare'] ) ) . '.';
+	}
 	$log[] = "Optionen gesetzt (Titel, Sprache {$sprache}, Formular-Empfänger, Permalinks {$permalinks}, Zeitzone).";
 
 	// ---------------------------------------------------------- Sprachen (Polylang, Entscheidung #24)

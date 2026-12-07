@@ -1,0 +1,88 @@
+{
+	"_hinweis": "Gemeinsame Testfälle für includes/forms.php und assets/formular-logik.js – beide müssen alle bestehen.",
+	"liste": [
+		{ "wert": null, "erwartet": [] },
+		{ "wert": "", "erwartet": [] },
+		{ "wert": "  a ", "erwartet": ["a"] },
+		{ "wert": 0, "erwartet": ["0"] },
+		{ "wert": 1.5, "erwartet": ["1.5"] },
+		{ "wert": true, "erwartet": ["1"] },
+		{ "wert": false, "erwartet": [] },
+		{ "wert": ["a", "", " b ", null, ["x"], false, true, 2], "erwartet": ["a", "b", "1", "2"] }
+	],
+	"bedingungen": [
+		{ "titel": "keine Bedingung", "wenn": null, "werte": {}, "erwartet": true },
+		{ "titel": "leeres Objekt", "wenn": {}, "werte": {}, "erwartet": true },
+		{ "titel": "ist Text", "wenn": { "feld": "art", "ist": "Neubau" }, "werte": { "art": "Neubau" }, "erwartet": true },
+		{ "titel": "ist anderer Text", "wenn": { "feld": "art", "ist": "Neubau" }, "werte": { "art": "Umbau" }, "erwartet": false },
+		{ "titel": "ist Liste", "wenn": { "feld": "art", "ist": ["Neubau", "Umbau"] }, "werte": { "art": "Umbau" }, "erwartet": true },
+		{ "titel": "ist leer", "wenn": { "feld": "art", "ist": "Neubau" }, "werte": {}, "erwartet": false },
+		{ "titel": "ist Groß/klein zählt", "wenn": { "feld": "art", "ist": "neubau" }, "werte": { "art": "Neubau" }, "erwartet": false },
+		{ "titel": "ist Checkboxen eine passt", "wenn": { "feld": "leist", "ist": "Dach" }, "werte": { "leist": ["Fenster", "Dach"] }, "erwartet": true },
+		{ "titel": "ist Zahl gegen Text", "wenn": { "feld": "n", "ist": 3 }, "werte": { "n": "3" }, "erwartet": true },
+		{ "titel": "nicht bei anderem Wert", "wenn": { "feld": "art", "nicht": "Reparatur" }, "werte": { "art": "Neubau" }, "erwartet": true },
+		{ "titel": "nicht bei gleichem Wert", "wenn": { "feld": "art", "nicht": ["Reparatur", "Wartung"] }, "werte": { "art": "Wartung" }, "erwartet": false },
+		{ "titel": "nicht bei leerem Feld", "wenn": { "feld": "art", "nicht": "Reparatur" }, "werte": { "art": "" }, "erwartet": true },
+		{ "titel": "enthaelt ohne Groß/klein", "wenn": { "feld": "t", "enthaelt": "DACH" }, "werte": { "t": "Flachdach saniert" }, "erwartet": true },
+		{ "titel": "enthaelt Umlaut", "wenn": { "feld": "t", "enthaelt": "ÄNDERUNG" }, "werte": { "t": "kleine änderung" }, "erwartet": true },
+		{ "titel": "enthaelt nicht", "wenn": { "feld": "t", "enthaelt": "dach" }, "werte": { "t": "Fenster" }, "erwartet": false },
+		{ "titel": "enthaelt leer bei leerem Feld", "wenn": { "feld": "t", "enthaelt": "" }, "werte": {}, "erwartet": false },
+		{ "titel": "gefuellt ja", "wenn": { "feld": "t", "gefuellt": true }, "werte": { "t": " x " }, "erwartet": true },
+		{ "titel": "gefuellt ja aber Leerzeichen", "wenn": { "feld": "t", "gefuellt": true }, "werte": { "t": "   " }, "erwartet": false },
+		{ "titel": "gefuellt nein", "wenn": { "feld": "t", "gefuellt": false }, "werte": {}, "erwartet": true },
+		{ "titel": "gefuellt Checkbox", "wenn": { "feld": "ok", "gefuellt": true }, "werte": { "ok": "1" }, "erwartet": true },
+		{ "titel": "gefuellt leere Liste", "wenn": { "feld": "d", "gefuellt": true }, "werte": { "d": [] }, "erwartet": false },
+		{ "titel": "alle erfüllt", "wenn": { "alle": [{ "feld": "a", "ist": "1" }, { "feld": "b", "gefuellt": true }] }, "werte": { "a": "1", "b": "x" }, "erwartet": true },
+		{ "titel": "alle eine fehlt", "wenn": { "alle": [{ "feld": "a", "ist": "1" }, { "feld": "b", "gefuellt": true }] }, "werte": { "a": "1" }, "erwartet": false },
+		{ "titel": "alle leer", "wenn": { "alle": [] }, "werte": {}, "erwartet": true },
+		{ "titel": "eine erfüllt", "wenn": { "eine": [{ "feld": "a", "ist": "2" }, { "feld": "b", "gefuellt": true }] }, "werte": { "b": "x" }, "erwartet": true },
+		{ "titel": "eine keine", "wenn": { "eine": [{ "feld": "a", "ist": "2" }] }, "werte": { "a": "1" }, "erwartet": false },
+		{ "titel": "eine leer", "wenn": { "eine": [] }, "werte": {}, "erwartet": false },
+		{ "titel": "verschachtelt", "wenn": { "alle": [{ "eine": [{ "feld": "a", "ist": "x" }, { "feld": "a", "ist": "y" }] }, { "feld": "b", "nicht": "z" }] }, "werte": { "a": "y", "b": "q" }, "erwartet": true },
+		{ "titel": "unbekannter Operator", "wenn": { "feld": "a", "groesser": 3 }, "werte": { "a": "1" }, "erwartet": true },
+		{ "titel": "Feld __proto__", "wenn": { "feld": "__proto__", "gefuellt": true }, "werte": {}, "erwartet": false },
+		{ "titel": "Feld constructor", "wenn": { "feld": "constructor", "gefuellt": true }, "werte": {}, "erwartet": false }
+	],
+	"formular": {
+		"schritte": [
+			{ "titel": "Vorhaben", "felder": [
+				{ "name": "art", "typ": "radio", "optionen": ["Neubau", "Umbau", "Reparatur"] },
+				{ "name": "flaeche", "typ": "zahl", "wenn": { "feld": "art", "ist": ["Neubau", "Umbau"] } },
+				{ "name": "keller", "typ": "radio", "optionen": ["ja", "nein"], "wenn": { "feld": "flaeche", "gefuellt": true } }
+			] },
+			{ "titel": "Unterlagen", "wenn": { "feld": "art", "nicht": "Reparatur" }, "felder": [
+				{ "name": "plaene", "typ": "datei" },
+				{ "name": "plaene_hinweis", "typ": "hinweis", "wenn": { "feld": "plaene", "gefuellt": false } }
+			] },
+			{ "titel": "Schaden", "wenn": { "feld": "art", "ist": "Reparatur" }, "felder": [
+				{ "name": "schaden", "typ": "textarea" }
+			] },
+			{ "titel": "Kontakt", "felder": [
+				{ "name": "email", "typ": "email" },
+				{ "name": "rueckruf", "typ": "checkbox" },
+				{ "name": "telefon", "typ": "tel", "wenn": { "feld": "rueckruf", "gefuellt": true } },
+				{ "name": "nachfrage", "typ": "text", "wenn": { "feld": "plaene", "gefuellt": true } }
+			] }
+		]
+	},
+	"sichtbar": [
+		{
+			"titel": "nichts ausgefüllt",
+			"werte": {},
+			"schritte": [true, true, false, true],
+			"felder": { "art": true, "flaeche": false, "keller": false, "plaene": true, "plaene_hinweis": true, "schaden": false, "email": true, "rueckruf": true, "telefon": false, "nachfrage": false }
+		},
+		{
+			"titel": "Neubau mit Fläche, Plänen und Rückruf",
+			"werte": { "art": "Neubau", "flaeche": "120", "plaene": ["grundriss.pdf"], "rueckruf": "1" },
+			"schritte": [true, true, false, true],
+			"felder": { "art": true, "flaeche": true, "keller": true, "plaene": true, "plaene_hinweis": false, "schaden": false, "email": true, "rueckruf": true, "telefon": true, "nachfrage": true }
+		},
+		{
+			"titel": "Reparatur: ausgeblendete Werte zählen als leer",
+			"werte": { "art": "Reparatur", "flaeche": "120", "plaene": ["alt.pdf"], "schaden": "Dach undicht" },
+			"schritte": [true, false, true, true],
+			"felder": { "art": true, "flaeche": false, "keller": false, "plaene": false, "plaene_hinweis": false, "schaden": true, "email": true, "rueckruf": true, "telefon": false, "nachfrage": false }
+		}
+	]
+}
