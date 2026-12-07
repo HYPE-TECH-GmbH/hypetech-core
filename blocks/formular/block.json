@@ -1,0 +1,40 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hypetech/formular",
+	"title": "Formular",
+	"category": "widgets",
+	"icon": "feedback",
+	"description": "Formular mit Schritten und Bedingungen aus site.json → formulare. Speichert nichts in der Datenbank (HYPE:TECH).",
+	"textdomain": "hypetech-core",
+	"attributes": {
+		"formular": {
+			"type": "string",
+			"default": ""
+		},
+		"buttonText": {
+			"type": "string",
+			"default": "Absenden",
+			"role": "content"
+		},
+		"successText": {
+			"type": "string",
+			"default": "Vielen Dank! Ihre Anfrage ist angekommen – wir melden uns in Kürze.",
+			"role": "content"
+		},
+		"privacyUrl": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"multiple": true,
+		"lock": false
+	},
+	"editorScript": "file:./editor.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./style.css",
+	"render": "file:./render.php"
+}

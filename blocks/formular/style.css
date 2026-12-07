@@ -1,0 +1,46 @@
+/* HYPE:TECH Formular – nutzt die Design-Tokens des Themes (theme.json). Grundstil wie das Kontaktformular (.ht-form). */
+.ht-form { --ht-f-border: color-mix(in srgb, currentColor 22%, transparent); }
+.ht-form__field { display: flex; flex-direction: column; gap: .35rem; margin: 0 0 1.1rem; }
+.ht-form__field label, .ht-form__field legend { font-weight: 600; font-size: .95em; }
+.ht-form__optional { font-weight: 400; opacity: .7; }
+.ht-form input, .ht-form textarea, .ht-form select {
+	font: inherit; color: inherit; width: 100%; box-sizing: border-box;
+	padding: .8rem .95rem; border: 1px solid var(--ht-f-border); border-radius: var(--wp--custom--radius--s, 6px);
+	background: var(--wp--preset--color--base, #fff);
+	transition: border-color .15s, box-shadow .15s;
+}
+.ht-form input:focus-visible, .ht-form textarea:focus-visible, .ht-form select:focus-visible {
+	outline: none; border-color: var(--wp--preset--color--primary, currentColor);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--wp--preset--color--primary, currentColor) 25%, transparent);
+}
+.ht-form [aria-invalid="true"] { border-color: #b3261e; }
+.ht-form__error { color: #b3261e; font-size: .875em; }
+.ht-form__error:empty { display: none; }
+.ht-form__hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.ht-form__privacy { font-size: .85em; opacity: .8; margin: 0 0 1rem; }
+.ht-form__status:empty { display: none; }
+.ht-form__status { font-weight: 600; }
+.ht-form__submit { cursor: pointer; border: 0; }
+.ht-form__submit:disabled { opacity: .6; cursor: progress; }
+.ht-form__thanks { padding: 1.5rem; border-radius: var(--wp--custom--radius--m, 10px); background: color-mix(in srgb, var(--wp--preset--color--primary, #2a6) 10%, transparent); font-weight: 600; }
+.ht-form__thanks:focus { outline: none; }
+
+/* Felder im Raster: „halb“ nebeneinander, sonst volle Breite; mobil immer untereinander. */
+.ht-formular__schritt { border: 0; padding: 0; margin: 0 0 1.5rem; min-width: 0; }
+.ht-formular__schritt-titel { font-weight: 700; font-size: 1.15em; padding: 0; margin: 0 0 1rem; }
+.ht-formular__felder { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.25rem; }
+.ht-formular__felder > * { grid-column: 1 / -1; }
+.ht-formular__felder > .is-halb { grid-column: auto; }
+@media (max-width: 600px) { .ht-formular__felder > .is-halb { grid-column: 1 / -1; } }
+fieldset.ht-form__field { border: 0; padding: 0; min-width: 0; }
+fieldset.ht-form__field legend { padding: 0; margin-bottom: .35rem; }
+.ht-form__optionen { display: flex; flex-direction: column; gap: .45rem; }
+.ht-form__option { display: flex; align-items: flex-start; gap: .6rem; font-weight: 400 !important; cursor: pointer; }
+.ht-form .ht-form__option input { width: 1.15rem; height: 1.15rem; flex: none; margin: .15rem 0 0; padding: 0; accent-color: var(--wp--preset--color--primary, currentColor); }
+.ht-form__hilfe { font-size: .85em; opacity: .75; }
+.ht-form__field--hinweis { padding: .9rem 1rem; border-radius: var(--wp--custom--radius--s, 6px); background: color-mix(in srgb, currentColor 6%, transparent); }
+.ht-form__field--hinweis p { margin: 0; }
+.ht-form__field--hinweis p + p { margin-top: .5rem; }
+.ht-form__fehlt { padding: 1rem; border: 2px dashed #b3261e; }
+.ht-form--editor input, .ht-form--editor textarea { pointer-events: none; }
+.ht-form__editor-thanks { margin-top: 1rem; font-size: .9em; opacity: .85; }
