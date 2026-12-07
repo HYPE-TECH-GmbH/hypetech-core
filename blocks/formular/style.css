@@ -44,3 +44,26 @@ fieldset.ht-form__field legend { padding: 0; margin-bottom: .35rem; }
 .ht-form__fehlt { padding: 1rem; border: 2px dashed #b3261e; }
 .ht-form--editor input, .ht-form--editor textarea { pointer-events: none; }
 .ht-form__editor-thanks { margin-top: 1rem; font-size: .9em; opacity: .85; }
+
+/* Schritte mit JS (Teil 3): Fortschritt, Navigation, Zusammenfassung. Ohne JS bleiben die Elemente verborgen. */
+.ht-formular [hidden] { display: none !important; }
+.ht-formular__fortschritt { margin: 0 0 1.25rem; }
+.ht-formular__fortschritt-text { margin: 0 0 .4rem; font-size: .9em; font-weight: 600; opacity: .8; }
+.ht-formular__balken { height: .35rem; border-radius: 1rem; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
+.ht-formular__balken span { display: block; height: 100%; width: 0; background: var(--wp--preset--color--primary, currentColor); transition: width .25s; }
+.ht-formular__schritt-titel:focus { outline: none; }
+.ht-formular__aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.ht-formular__weiter-knopf, .ht-formular__senden-knopf { margin-left: auto; }
+.ht-formular__zurueck, .ht-formular__aendern {
+	font: inherit; color: inherit; background: none; border: 0; padding: .5rem 0; cursor: pointer;
+	text-decoration: underline; text-underline-offset: .2em;
+}
+.ht-formular__zurueck:focus-visible, .ht-formular__aendern:focus-visible { outline: 2px solid var(--wp--preset--color--primary, currentColor); outline-offset: 2px; }
+.ht-formular__block { padding: 1rem 0; border-top: 1px solid var(--ht-f-border); }
+.ht-formular__block:first-child { border-top: 0; padding-top: 0; }
+.ht-formular__block-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .5rem; }
+.ht-formular__block dl { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; gap: .35rem 1rem; margin: 0; }
+.ht-formular__block dt { opacity: .75; }
+.ht-formular__block dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .ht-formular__block dl { grid-template-columns: 1fr; } .ht-formular__block dd { margin-bottom: .4rem; } }
+@media (prefers-reduced-motion: reduce) { .ht-formular__balken span { transition: none; } }
