@@ -20,7 +20,7 @@ const dist = join(root, 'dist');
 mkdirSync(dist, { recursive: true });
 
 const count = zipDir(root, join(dist, 'hypetech-core.zip'), 'hypetech-core', [
-	/^\.git/, /^dist/, /^node_modules/, /^tools/, /^bin/, /^\.claude/, /\.md$/, /^package(-lock)?\.json$/,
+	/^\.git/, /^dist/, /^node_modules/, /^tools/, /^bin/, /^tests/, /^\.claude/, /\.md$/, /^package(-lock)?\.json$/,
 ]);
 writeFileSync(
 	join(dist, 'update.json'),

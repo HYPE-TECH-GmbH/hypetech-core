@@ -2,6 +2,16 @@
 
 Format: neueste Version oben. Jede Version = GitHub-Release mit `hypetech-core.zip` und `update.json` (siehe README).
 
+## 1.5.0 – 2026-12-07
+- **Formulare** (Entscheidung #29): neuer Block `hypetech/formular`, Definition in `site.json → formulare` (Importer → Option `hypetech_formulare`). Feldtypen text, email, tel, zahl, datum, textarea, auswahl, radio, checkbox, checkboxen, datei, hinweis; Pflicht, Hilfe, Platzhalter, halbe Breite, min/max, `antwort_an` (Reply-To), optionale Einwilligungs-Checkbox, eigener Betreff/Empfänger je Formular.
+- **Schritte und Bedingungen:** mehrere Schritte mit Fortschritt, Zurück/Weiter, Prüfung je Schritt, Zusammenfassung vor dem Absenden. Bedingungen (`ist`, `nicht`, `enthaelt`, `gefuellt`, `alle`, `eine`) an Schritten und Feldern – gleiche Logik in PHP (`hypetech_form_sichtbar`) und JS (`assets/formular-logik.js`), gemeinsame Testfälle (`npm test`). Ausgeblendete Felder werden weder geprüft noch gemailt.
+- **Uploads** je Formular: `anhang` (Mail-Anhang, zusammen ≤ 10 MB, sofort gelöscht) oder `link` (Ablage `uploads/hypetech-formulare/` mit `.htaccess`-Sperre bzw. `HYPETECH_FORMULAR_ABLAGE`, signierter Download-Link `/wp-json/hypetech/v1/datei/…`, Löschen nach `link_tage` per täglichem Cron). Typprüfung per Endung und Inhalt (finfo).
+- Endpunkt `POST /wp-json/hypetech/v1/formular/<id>` (Honeypot, Zeit-Token, Rate-Limit 10/10 min), ohne JavaScript über `admin-post.php`. Keine Speicherung der Anfragen.
+- Status-Endpunkt: `formular_ablage` (Ordner, abgelaufen, Cron); `tools/monitor.mjs` warnt bei Resten, fehlendem Cron und öffentlich erreichbarer Ablage.
+- Kundenrolle darf den Block nutzen (nur Button-/Danke-Text), Formularauswahl nur für Admins. Lokales Mail-Log zeigt Anhänge.
+- Release-ZIP ohne `tests/`.
+- Das Kontaktformular (`hypetech/contact-form`) ist unverändert.
+
 ## 1.4.1 – 2026-11-27
 - **Automatische Updates aktiv:** Update-Quelle ist jetzt das öffentliche Repo `HYPE-TECH-GmbH/hypetech-core` (vorher Platzhalter `<ORG>`, Updater war aus). Seiten mit älterem Kern brauchen einmal `npm run deploy`, danach aktualisieren sie sich selbst.
 

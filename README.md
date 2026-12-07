@@ -12,6 +12,7 @@ Kern-Plugin für alle HYPE:TECH-Kundenwebsites. Eine Codebasis, viele Seiten: Si
 | `includes/images.php` | WebP/AVIF-Ausgabe, 2560-px-Grenze, ungenutzte Größen weg |
 | `includes/smtp.php` | SMTP aus `wp-config.php`-Konstanten |
 | `includes/contact.php` + `blocks/contact-form/` | Kontaktformular (REST + Fallback ohne JS, Honeypot, Zeit-Token, Rate-Limit, keine Speicherung) |
+| `includes/forms.php`, `formular*.php` + `blocks/formular/` + `assets/formular-logik.js` | Formulare aus `site.json → formulare`: Schritte, Bedingungen, Uploads als Anhang oder befristeter Download-Link (Entscheidung #29, SPEC 4.6) |
 | `includes/importer.php` | Import von `content/` aus Kundenprojekten (WP-CLI + Admin-Upload) |
 | `includes/updater.php` | Selbst-Update über `update.json` aus GitHub-Releases |
 | `includes/consent.php` + `assets/einwilligung.*` | Cookie-Banner/Einwilligung, Zwei-Klick-Videos, Skripte erst nach Zustimmung (Entscheidung #25) |
@@ -19,7 +20,7 @@ Kern-Plugin für alle HYPE:TECH-Kundenwebsites. Eine Codebasis, viele Seiten: Si
 | `includes/status.php` | `/wp-json/hypetech/v1/status` für Monitoring (nur mit `HYPETECH_STATUS_TOKEN`) |
 
 ## Entwickeln
-Lokal wird das Plugin von jedem Kundenprojekt per `npm run setup` aus diesem Ordner eingebunden (Geschwisterordner oder `HYPETECH_CORE_PATH`). Änderungen sind sofort in allen lokal laufenden Projekten sichtbar. Prüfen: in einem Projekt `npm run check` (lintet auch den Kern).
+Lokal wird das Plugin von jedem Kundenprojekt per `npm run setup` aus diesem Ordner eingebunden (Geschwisterordner oder `HYPETECH_CORE_PATH`). Änderungen sind sofort in allen lokal laufenden Projekten sichtbar. Prüfen: in einem Projekt `npm run check` (lintet auch den Kern) und hier `npm test` (gemeinsame Formular-Logik PHP/JS, PHP über Docker).
 
 ## Release
 1. Version in `hypetech-core.php` an **zwei** Stellen erhöhen (Header `Version:` und `HYPETECH_CORE_VERSION`), `CHANGELOG.md` ergänzen, ebenso `blocks/contact-form/*.asset.php` bei JS-Änderungen.
