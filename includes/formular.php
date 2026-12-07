@@ -24,6 +24,8 @@ const HYPETECH_FORMULAR_LAENGE_MAX = 10000;
 add_action(
 	'init',
 	static function (): void {
+		// Sichtbarkeitslogik (gleiche Regeln wie hypetech_form_sichtbar), Abhängigkeit von blocks/formular/view.js.
+		wp_register_script( 'hypetech-formular-logik', plugins_url( 'assets/formular-logik.js', HYPETECH_CORE_FILE ), array(), HYPETECH_CORE_VERSION, array( 'in_footer' => true ) );
 		register_block_type( HYPETECH_CORE_DIR . '/blocks/formular' );
 	}
 );

@@ -77,7 +77,9 @@ $hypetech_feld = static function ( array $feld ) use ( $hypetech_id, $hypetech_w
 	$name  = $feld['name'];
 	$fid   = $hypetech_id . '-' . $name;
 	$klass = 'ht-form__field ht-form__field--' . $typ . ( 'halb' === ( $feld['breite'] ?? 'voll' ) ? ' is-halb' : '' );
-	$attr  = ' data-feld="' . esc_attr( $name ) . '"' . $hypetech_wenn( $feld );
+	$attr  = ' data-feld="' . esc_attr( $name ) . '"' . $hypetech_wenn( $feld )
+		. ( 'hinweis' !== $typ ? ' data-label="' . esc_attr( $feld['label'] ) . '"' : '' )
+		. ( ! empty( $feld['pflicht'] ) ? ' data-pflicht="1"' : '' );
 
 	if ( 'datei' === $typ ) {
 		return; // Teil 4.
@@ -115,7 +117,8 @@ $hypetech_feld = static function ( array $feld ) use ( $hypetech_id, $hypetech_w
 				esc_attr( $art ),
 				esc_attr( $nam ),
 				esc_attr( $option ),
-				0 === $i ? $gemeins : ' aria-describedby="' . esc_attr( $beschr ) . '"', // phpcs:ignore WordPress.Security.EscapeOutput -- escaped.
+				// required nur bei Radios (Gruppe); bei Checkboxen hieße es „genau diese Option“ → prüft view.js/Server.
+				0 === $i && 'radio' === $typ ? $gemeins : ' aria-describedby="' . esc_attr( $beschr ) . '"', // phpcs:ignore WordPress.Security.EscapeOutput -- escaped.
 				esc_html( $option )
 			);
 		}
@@ -194,6 +197,17 @@ $hypetech_wrapper = get_block_wrapper_attributes(
 		data-text-senden="<?php echo esc_attr( hypetech_t( 'Wird gesendet …', 'Sending …' ) ); ?>"
 		data-text-fehler="<?php echo esc_attr( hypetech_t( 'Es ist ein Fehler aufgetreten.', 'Something went wrong.' ) ); ?>"
 		data-text-verbindung="<?php echo esc_attr( hypetech_t( 'Verbindung fehlgeschlagen. Bitte versuchen Sie es erneut.', 'Connection failed. Please try again.' ) ); ?>"
+		data-text-pflicht="<?php echo esc_attr( hypetech_t( 'Bitte füllen Sie dieses Feld aus.', 'Please fill in this field.' ) ); ?>"
+		data-text-wahl="<?php echo esc_attr( hypetech_t( 'Bitte wählen Sie aus.', 'Please make a selection.' ) ); ?>"
+		data-text-bestaetigen="<?php echo esc_attr( hypetech_t( 'Bitte bestätigen Sie dieses Feld.', 'Please confirm this field.' ) ); ?>"
+		data-text-email="<?php echo esc_attr( hypetech_t( 'Bitte geben Sie eine gültige E-Mail-Adresse an.', 'Please enter a valid email address.' ) ); ?>"
+		data-text-format="<?php echo esc_attr( hypetech_t( 'Bitte prüfen Sie diese Angabe.', 'Please check this entry.' ) ); ?>"
+		data-text-bereich="<?php echo esc_attr( hypetech_t( 'Dieser Wert ist nicht möglich.', 'This value is not possible.' ) ); ?>"
+		data-text-laenge="<?php echo esc_attr( hypetech_t( 'Bitte prüfen Sie die Länge der Eingabe.', 'Please check the length of your entry.' ) ); ?>"
+		data-text-pruefen="<?php echo esc_attr( hypetech_t( 'Bitte prüfen Sie die markierten Felder.', 'Please check the highlighted fields.' ) ); ?>"
+		data-text-schritt="<?php echo esc_attr( hypetech_t( 'Schritt %1$s von %2$s', 'Step %1$s of %2$s' ) ); ?>"
+		data-text-ja="<?php echo esc_attr( hypetech_t( 'ja', 'yes' ) ); ?>"
+		data-text-aendern="<?php echo esc_attr( hypetech_t( 'Ändern', 'Edit' ) ); ?>"
 		novalidate <?php echo $hypetech_ok ? 'hidden' : ''; ?>>
 		<input type="hidden" name="action" value="hypetech_formular">
 		<input type="hidden" name="formular" value="<?php echo esc_attr( $hypetech_fid ); ?>">
@@ -204,10 +218,15 @@ $hypetech_wrapper = get_block_wrapper_attributes(
 			<input type="text" id="<?php echo esc_attr( $hypetech_id ); ?>-website" name="website" tabindex="-1" autocomplete="off">
 		</div>
 
+		<div class="ht-formular__fortschritt" hidden>
+			<p class="ht-formular__fortschritt-text" aria-live="polite"></p>
+			<div class="ht-formular__balken" aria-hidden="true"><span></span></div>
+		</div>
+
 		<?php foreach ( $hypetech_form['schritte'] as $hypetech_i => $hypetech_schritt ) : ?>
 			<fieldset class="ht-formular__schritt" data-schritt="<?php echo (int) $hypetech_i; ?>"<?php echo $hypetech_wenn( $hypetech_schritt ); // phpcs:ignore WordPress.Security.EscapeOutput ?>>
 				<?php if ( $hypetech_mehrere && '' !== $hypetech_schritt['titel'] ) : ?>
-					<legend class="ht-formular__schritt-titel"><?php echo esc_html( $hypetech_schritt['titel'] ); ?></legend>
+					<legend class="ht-formular__schritt-titel" tabindex="-1"><?php echo esc_html( $hypetech_schritt['titel'] ); ?></legend>
 				<?php endif; ?>
 				<div class="ht-formular__felder">
 					<?php
@@ -219,6 +238,14 @@ $hypetech_wrapper = get_block_wrapper_attributes(
 			</fieldset>
 		<?php endforeach; ?>
 
+		<?php if ( ! empty( $hypetech_form['zusammenfassung'] ) ) : ?>
+			<div class="ht-formular__zusammenfassung" hidden>
+				<p class="ht-formular__schritt-titel" tabindex="-1"><?php echo esc_html( hypetech_t( 'Ihre Angaben prüfen', 'Check your details' ) ); ?></p>
+				<div class="ht-formular__liste"></div>
+			</div>
+		<?php endif; ?>
+
+		<div class="ht-formular__abschluss">
 		<?php if ( '' !== $hypetech_form['einwilligung'] ) : ?>
 			<div class="ht-form__field ht-form__field--checkbox ht-formular__einwilligung">
 				<label class="ht-form__option" for="<?php echo esc_attr( $hypetech_id ); ?>-einwilligung">
@@ -236,11 +263,18 @@ $hypetech_wrapper = get_block_wrapper_attributes(
 				We use your details only to answer your request. They are sent to us by email and not stored on this website. See the <a href="<?php echo esc_url( $hypetech_priv ); ?>">privacy policy</a>.
 			<?php endif; ?>
 		</p>
+		</div>
 
 		<p class="ht-form__status" role="status" aria-live="polite"><?php echo 'fehler' === $hypetech_status ? esc_html( $hypetech_msg ) : ''; ?></p>
 
-		<div class="wp-block-button ht-formular__aktionen">
-			<button type="submit" class="wp-block-button__link wp-element-button ht-form__submit"><?php echo esc_html( $hypetech_button ); ?></button>
+		<div class="ht-formular__aktionen">
+			<button type="button" class="ht-formular__zurueck" hidden><?php echo esc_html( hypetech_t( 'Zurück', 'Back' ) ); ?></button>
+			<div class="wp-block-button ht-formular__weiter-knopf" hidden>
+				<button type="button" class="wp-block-button__link wp-element-button ht-formular__weiter"><?php echo esc_html( hypetech_t( 'Weiter', 'Next' ) ); ?></button>
+			</div>
+			<div class="wp-block-button ht-formular__senden-knopf">
+				<button type="submit" class="wp-block-button__link wp-element-button ht-form__submit"><?php echo esc_html( $hypetech_button ); ?></button>
+			</div>
 		</div>
 	</form>
 	<div class="ht-form__thanks" role="status" aria-live="polite" tabindex="-1" <?php echo $hypetech_ok ? '' : 'hidden'; ?>>
