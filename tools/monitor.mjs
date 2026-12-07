@@ -63,6 +63,15 @@ async function check(site) {
 		if (status.admins_ohne_2fa > 0) problems.push(`${status.admins_ohne_2fa} Admin(s) ohne 2FA`);
 		if (!status.indexierbar && site.live !== false) problems.push('Suchmaschinen ausgesperrt');
 		if (LATEST_CORE && status.core !== LATEST_CORE) problems.push(`hypetech-core ${status.core} (aktuell ${LATEST_CORE})`);
+		// Formular-Uploads im Modus „link“ (Kern ≥ 1.5.0): abgelaufene Ordner = Löschen läuft nicht.
+		const ablage = status.formular_ablage;
+		if (ablage?.abgelaufen > 0) problems.push(`Formular-Ablage: ${ablage.abgelaufen} abgelaufene(r) Ordner nicht gelöscht`);
+		if (ablage?.ordner > 0 && !ablage.cron) problems.push('Formular-Ablage: Aufräum-Cron nicht geplant');
+		if (ablage?.ordner > 0) {
+			// Direkter Abruf muss gesperrt sein (.htaccess); sonst HYPETECH_FORMULAR_ABLAGE außerhalb des Web-Roots setzen.
+			const probe = await fetch(new URL('/wp-content/uploads/hypetech-formulare/index.php', url), { signal: AbortSignal.timeout(15000) }).catch(() => null);
+			if (probe?.ok) problems.push('Formular-Ablage öffentlich erreichbar (.htaccess wirkt nicht)');
+		}
 	}
 	return { name: site.name, ok: problems.length === 0, ms, ssl: days, status, problems };
 }

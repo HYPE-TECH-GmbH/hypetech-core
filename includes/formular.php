@@ -243,9 +243,9 @@ function hypetech_formular_process( string $id, array $input, array $files = arr
 			}
 		}
 	}
-	if ( '' !== $erstes && ! isset( $errors[ $erstes ] ) && $gesamt > hypetech_formular_max_gesamt() ) {
+	if ( '' !== $erstes && ! isset( $errors[ $erstes ] ) && $gesamt > hypetech_formular_max_gesamt( $form ) ) {
 		/* translators: %s: Größe */
-		$errors[ $erstes ] = sprintf( hypetech_t( 'Die Dateien sind zusammen zu groß (höchstens %s).', 'The files are too large in total (at most %s).' ), size_format( hypetech_formular_max_gesamt(), 0 ) );
+		$errors[ $erstes ] = sprintf( hypetech_t( 'Die Dateien sind zusammen zu groß (höchstens %s).', 'The files are too large in total (at most %s).' ), size_format( hypetech_formular_max_gesamt( $form ), 0 ) );
 	}
 	if ( '' !== $form['einwilligung'] && empty( $input['_einwilligung'] ) ) {
 		$errors['_einwilligung'] = hypetech_t( 'Bitte stimmen Sie zu, damit wir Ihre Anfrage bearbeiten können.', 'Please give your consent so we can process your request.' );
@@ -259,12 +259,17 @@ function hypetech_formular_process( string $id, array $input, array $files = arr
 	if ( is_wp_error( $anhaenge ) ) {
 		return $fail( $nicht_gesendet );
 	}
+	$ok = false;
 	try {
 		$mail = hypetech_formular_mail( $id, $form, $werte, $sichtbar, (string) ( $input['_seite'] ?? '' ), $anhaenge['texte'] );
 		$ok   = wp_mail( $mail['an'], $mail['betreff'], $mail['text'], $mail['header'], $anhaenge['pfade'] );
 	} finally {
-		// Dateien nie auf dem Server lassen – auch nicht, wenn der Versand scheitert.
+		// Mail-Anhänge nie auf dem Server lassen – auch nicht, wenn der Versand scheitert.
 		hypetech_formular_ordner_loeschen( $anhaenge['ordner'] );
+		// Modus „link“: ohne Mail kennt niemand den Link → Dateien sofort löschen.
+		if ( ! $ok ) {
+			hypetech_formular_ordner_loeschen( $anhaenge['ablage'] );
+		}
 	}
 	return $ok ? array( 'ok' => true, 'message' => '', 'errors' => array() ) : $fail( $nicht_gesendet );
 }
@@ -318,7 +323,7 @@ function hypetech_formular_mail( string $id, array $form, array $werte, array $s
 			}
 			$label    = '' !== $feld['label'] ? $feld['label'] : $n;
 			// Mehrzeilige Texte mit Leerzeile davor und danach (am Abschnittsrand entfernt).
-			$zeilen[] = 'textarea' === $feld['typ'] ? "\n{$label}:\n{$wert}\n" : "{$label}: {$wert}";
+			$zeilen[] = 'textarea' === $feld['typ'] || str_contains( $wert, "\n" ) ? "\n{$label}:\n{$wert}\n" : "{$label}: {$wert}";
 		}
 		if ( $zeilen ) {
 			$kopf         = $mehrere && '' !== $schritt['titel'] ? '== ' . $schritt['titel'] . " ==\n" : '';
