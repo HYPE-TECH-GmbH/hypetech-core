@@ -21,6 +21,8 @@ add_action(
 		if ( hypetech_kunde_darf_beitraege() ) {
 			$allowed[] = 'edit.php';
 		}
+		// Zusatzplugins (z. B. hypetech-buchung) ergänzen hier ihr Menü; Rechte prüft das Plugin selbst.
+		$allowed = (array) apply_filters( 'hypetech_kunde_menue', $allowed );
 		foreach ( (array) $menu as $item ) {
 			if ( isset( $item[2] ) && ! in_array( $item[2], $allowed, true ) ) {
 				remove_menu_page( $item[2] );

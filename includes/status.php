@@ -41,7 +41,7 @@ add_action(
 							}
 						}
 					}
-					return array(
+					return apply_filters( 'hypetech_status', array(
 						'wp'               => get_bloginfo( 'version' ),
 						'wp_update'        => ( isset( $core_updates[0]->response ) && 'upgrade' === $core_updates[0]->response ) ? $core_updates[0]->current : null,
 						'php'              => PHP_VERSION,
@@ -55,7 +55,7 @@ add_action(
 						'indexierbar'      => (bool) get_option( 'blog_public' ),
 						'umgebung'         => wp_get_environment_type(),
 						'formular_ablage'  => hypetech_formular_ablage_stand(),
-					);
+					) ); // Zusatzplugins ergänzen eigene Felder (z. B. „buchung“).
 				},
 			)
 		);
