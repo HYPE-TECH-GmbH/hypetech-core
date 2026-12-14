@@ -262,6 +262,12 @@ function hypetech_import( string $root, string $modus = 'neu' ): array {
 	if ( function_exists( 'PLL' ) && isset( PLL()->model ) ) {
 		PLL()->model->clean_languages_cache(); // Startseite/Beitragsseite je Sprache neu ermitteln
 	}
+	/*
+	 * Zusatzplugins (z. B. hypetech-buchung, Entscheidung #31) importieren ihren Teil von site.json hier.
+	 * Filter statt Aktion, damit sie Protokollzeilen zurückgeben können. Vor dem Rewrite-Flush, falls sie Regeln anlegen.
+	 */
+	$log = (array) apply_filters( 'hypetech_import_site', $log, $site, $root, $modus );
+
 	flush_rewrite_rules( false );
 
 	kses_init_filters();

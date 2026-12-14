@@ -19,6 +19,17 @@ Kern-Plugin für alle HYPE:TECH-Kundenwebsites. Eine Codebasis, viele Seiten: Si
 | `includes/seo.php` | Meta, Canonical, Open Graph, JSON-LD, Sitemap (Entscheidung #22) |
 | `includes/status.php` | `/wp-json/hypetech/v1/status` für Monitoring (nur mit `HYPETECH_STATUS_TOKEN`) |
 
+## Erweiterungspunkte (Zusatzplugins)
+Eigene Plugins wie `hypetech-buchung` (Entscheidung #31) hängen sich über Filter ein, statt den Kern zu ändern:
+
+| Filter | Zweck |
+|---|---|
+| `hypetech_import_site` | `( array $log, array $site, string $root, string $modus ): array` – eigenen Teil von `site.json` importieren, Protokollzeilen anhängen |
+| `hypetech_kunde_menue` | `( array $erlaubt ): array` – Menü-Slugs, die die Kundenrolle sehen darf |
+| `hypetech_status` | `( array $status ): array` – Felder für `/wp-json/hypetech/v1/status` |
+
+Die Namen sind Teil der Schnittstelle und werden nie umbenannt.
+
 ## Entwickeln
 Lokal wird das Plugin von jedem Kundenprojekt per `npm run setup` aus diesem Ordner eingebunden (Geschwisterordner oder `HYPETECH_CORE_PATH`). Änderungen sind sofort in allen lokal laufenden Projekten sichtbar. Prüfen: in einem Projekt `npm run check` (lintet auch den Kern) und hier `npm test` (gemeinsame Formular-Logik PHP/JS, PHP über Docker).
 
