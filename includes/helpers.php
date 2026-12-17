@@ -45,6 +45,25 @@ function hypetech_kunde_darf_beitraege(): bool {
 }
 
 /**
+ * Blindkopie für Formular-Mails (Kontaktformular und hypetech/formular).
+ * Pro Kunde in site.json (`optionen.kopie_an`, eine oder mehrere Adressen, durch Komma getrennt).
+ * Adressen, die schon Empfänger sind, werden ausgelassen.
+ *
+ * @param string $empfaenger Hauptempfänger der Mail.
+ * @return string[] Header-Zeile `Bcc: …` oder leer.
+ */
+function hypetech_formular_bcc_header( string $empfaenger ): array {
+	$adressen = array();
+	foreach ( explode( ',', (string) get_option( 'hypetech_formular_kopie', '' ) ) as $adresse ) {
+		$adresse = sanitize_email( trim( $adresse ) );
+		if ( is_email( $adresse ) && strtolower( $adresse ) !== strtolower( $empfaenger ) ) {
+			$adressen[ strtolower( $adresse ) ] = $adresse;
+		}
+	}
+	return $adressen ? array( 'Bcc: ' . implode( ', ', $adressen ) ) : array();
+}
+
+/**
  * Anonymisierter Schlüssel für die Client-IP (für Rate-Limits). Die IP selbst wird nie gespeichert.
  */
 function hypetech_ip_key( string $prefix ): string {

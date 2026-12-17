@@ -346,6 +346,7 @@ function hypetech_formular_mail( string $id, array $form, array $werte, array $s
 			? sprintf( 'Reply-To: %s <%s>', str_replace( array( "\r", "\n", '<', '>', '"', ',' ), '', $name ), $antwort )
 			: 'Reply-To: ' . $antwort;
 	}
+	$header = array_merge( $header, hypetech_formular_bcc_header( (string) $an ) );
 	return array(
 		'an'      => $an,
 		'betreff' => $betreff,

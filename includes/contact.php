@@ -97,6 +97,7 @@ function hypetech_contact_process( array $input ): array {
 	$headers = array(
 		'Content-Type: text/plain; charset=UTF-8',
 		sprintf( 'Reply-To: %s <%s>', str_replace( array( "\r", "\n", '<', '>' ), '', $name ), $email ),
+		...hypetech_formular_bcc_header( (string) $recipient ),
 	);
 
 	if ( ! wp_mail( $recipient, $subject, $body, $headers ) ) {
