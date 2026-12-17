@@ -46,6 +46,7 @@ function hypetech_import( string $root, string $modus = 'neu' ): array {
 		'titel'                 => 'blogname',
 		'untertitel'            => 'blogdescription',
 		'kontakt_empfaenger'    => 'hypetech_contact_recipient',
+		'kopie_an'              => 'hypetech_formular_kopie',
 		'kunde_darf_abschnitte' => 'hypetech_kunde_darf_abschnitte',
 		'kunde_darf_beitraege'  => 'hypetech_kunde_darf_beitraege',
 		'support_kontakt'       => 'hypetech_support_kontakt',

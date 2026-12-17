@@ -2,6 +2,9 @@
 
 Format: neueste Version oben. Jede Version = GitHub-Release mit `hypetech-core.zip` und `update.json` (siehe README).
 
+## 1.7.0 – 2026-12-17
+- **Blindkopie für Formular-Mails:** `site.json → optionen.kopie_an` (eine oder mehrere Adressen, durch Komma getrennt) → Option `hypetech_formular_kopie`. Kontaktformular und `hypetech/formular` senden dann eine Bcc-Kopie (inkl. Anhänge). Adressen, die schon Empfänger sind, werden ausgelassen. Ohne Eintrag ändert sich nichts.
+
 ## 1.6.0 – 2026-12-14
 - **Erweiterungspunkte für Zusatzplugins** (Entscheidung #31, z. B. `hypetech-buchung`): Filter `hypetech_import_site` ($log, $site, $root, $modus) am Ende des Imports, `hypetech_kunde_menue` (erlaubte Menüeinträge der Kundenrolle) und `hypetech_status` (Felder des Status-Endpunkts). Ohne Zusatzplugin ändert sich nichts.
 
